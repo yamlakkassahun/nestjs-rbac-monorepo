@@ -1,0 +1,93 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: nest_rbac_api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - ../.env
+    environment:
+      DB_HOST: mariadb
+      REDIS_HOST: redis
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - nest_rbac_net
+
+  job:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.job
+    container_name: nest_rbac_job
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      DB_HOST: mariadb
+      REDIS_HOST: redis
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - nest_rbac_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: nest_rbac_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - nest_rbac_net
+
+  mariadb:
+    image: mariadb:11
+    container_name: nest_rbac_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
+      MARIADB_DATABASE: ${DB_DATABASE:-nest_rbac}
+      MARIADB_USER: ${DB_USERNAME:-nest}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-nest_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nest_rbac_net
+
+  adminer:
+    image: adminer:latest
+    container_name: nest_rbac_adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mariadb
+    networks:
+      - nest_rbac_net
+
+volumes:
+  mariadb_data:
+
+networks:
+  nest_rbac_net:
+    driver: bridge
