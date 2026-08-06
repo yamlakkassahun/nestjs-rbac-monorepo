@@ -3,3 +3,8 @@ dist
 .env
 *.log
 .DS_Store
+
+# Accidental tsc output next to lib sources
+libs/**/*.js
+libs/**/*.js.map
+libs/**/*.d.ts

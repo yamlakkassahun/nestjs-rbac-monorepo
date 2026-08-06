@@ -3,6 +3,11 @@
   "compilerOptions": {
     "outDir": "../../dist/apps/api"
   },
-  "include": ["src/**/*", "../../libs/**/*"],
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts"
+  ]
 }
